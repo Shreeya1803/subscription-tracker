@@ -248,7 +248,11 @@ export const authApi = {
     const { error: checkError } = await supabase.auth.signInWithPassword({ email, password: currentPassword });
     if (checkError) throw new ApiError(401, 'Your current password is incorrect.', checkError.code);
     const { error } = await supabase.auth.updateUser({ password: newPassword });
-    if (error) throw toApiError(error);
+    if (error) {
+      if (error.code === 'same_password') throw new ApiError(400, 'Choose a password different from your current one.', error.code);
+      if (error.code === 'weak_password') throw new ApiError(400, 'Choose a stronger password (at least 8 characters).', error.code);
+      throw toApiError(error);
+    }
     return { message: 'Password changed' };
   },
 
@@ -274,6 +278,13 @@ export const userApi = {
   /** Saves this phone's Expo push token for renewal reminders (moves it away from any previous account). */
   registerPushToken: async (token: string) => {
     const { error, status } = await supabase.rpc('register_push_token', { p_token: token });
+    if (error) throw toApiError(error, status);
+  },
+
+  /** Changes the name shown in the app. Users may only update their own name, currency and push token. */
+  updateProfile: async (body: { displayName: string }) => {
+    const id = await currentUserId();
+    const { error, status } = await supabase.from('users').update({ display_name: body.displayName }).eq('id', id);
     if (error) throw toApiError(error, status);
   },
 

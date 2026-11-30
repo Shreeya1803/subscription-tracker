@@ -25,6 +25,10 @@ type AuthContextValue = {
   logout: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   refreshUser: () => Promise<void>;
+  /** Saves a new display name and refreshes the account. */
+  updateProfile: (input: { displayName: string }) => Promise<void>;
+  /** Checks the current password, then sets the new one. */
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
 };
 
 const CACHED_USER_KEY = 'st_cached_user';
@@ -166,6 +170,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => sub.remove();
   }, [status, refreshUser]);
 
+  const updateProfile = useCallback(
+    async (input: { displayName: string }) => {
+      await userApi.updateProfile({ displayName: input.displayName.trim() });
+      await refreshUser();
+    },
+    [refreshUser],
+  );
+
+  const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
+    busy.current = true; // re-checking the old password signs in again; don't switch screens meanwhile
+    try {
+      await authApi.changePassword(currentPassword, newPassword);
+    } finally {
+      busy.current = false;
+    }
+  }, []);
+
   const deleteAccount = useCallback(async () => {
     await userApi.remove();
     await wipeLocal();
@@ -184,8 +205,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       logout,
       deleteAccount,
       refreshUser,
+      updateProfile,
+      changePassword,
     }),
-    [status, user, login, signup, verifySignupCode, resendSignupCode, requestPasswordReset, resetPassword, logout, deleteAccount, refreshUser],
+    [status, user, login, signup, verifySignupCode, resendSignupCode, requestPasswordReset, resetPassword, logout, deleteAccount, refreshUser, updateProfile, changePassword],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

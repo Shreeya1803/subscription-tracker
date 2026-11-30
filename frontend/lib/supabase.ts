@@ -21,8 +21,40 @@ const CHUNK = 1800;
 const chunkCountKey = (key: string) => `${key}.chunks`;
 const chunkKey = (key: string, i: number) => `${key}.${i}`;
 
+async function removeChunks(key: string): Promise<void> {
+  const count = Number(await SecureStore.getItemAsync(chunkCountKey(key))) || 0;
+  for (let i = 0; i < count; i++) await SecureStore.deleteItemAsync(chunkKey(key, i));
+  await SecureStore.deleteItemAsync(chunkCountKey(key));
+}
+
+/**
+ * iOS keeps Keychain items after an app is deleted, so a reinstalled app would sign the previous
+ * user straight back in. AsyncStorage *is* wiped on delete, so a missing marker there means this is
+ * the first launch of a fresh install: clear any leftover session once, then set the marker.
+ * Android already clears the Keystore on uninstall (and existing Android users must not be signed
+ * out by an update), so this only runs on iOS.
+ */
+const INSTALL_MARKER = 'st_install_marker_v1';
+let freshInstallCheck: Promise<void> | null = null;
+function clearSessionLeftFromPreviousInstall(key: string): Promise<void> {
+  if (Platform.OS !== 'ios') return Promise.resolve();
+  if (!freshInstallCheck) {
+    freshInstallCheck = (async () => {
+      try {
+        if (await AsyncStorage.getItem(INSTALL_MARKER)) return;
+        await removeChunks(key);
+        await AsyncStorage.setItem(INSTALL_MARKER, '1');
+      } catch {
+        /* never block sign-in on this check */
+      }
+    })();
+  }
+  return freshInstallCheck;
+}
+
 const secureChunkedStorage = {
   async getItem(key: string): Promise<string | null> {
+    await clearSessionLeftFromPreviousInstall(key);
     const count = Number(await SecureStore.getItemAsync(chunkCountKey(key)));
     if (!count) return null;
     const parts: string[] = [];
@@ -34,6 +66,7 @@ const secureChunkedStorage = {
     return parts.join('');
   },
   async setItem(key: string, value: string): Promise<void> {
+    await clearSessionLeftFromPreviousInstall(key);
     const oldCount = Number(await SecureStore.getItemAsync(chunkCountKey(key))) || 0;
     const count = Math.ceil(value.length / CHUNK) || 1;
     for (let i = 0; i < count; i++) {
@@ -43,9 +76,8 @@ const secureChunkedStorage = {
     for (let i = count; i < oldCount; i++) await SecureStore.deleteItemAsync(chunkKey(key, i));
   },
   async removeItem(key: string): Promise<void> {
-    const count = Number(await SecureStore.getItemAsync(chunkCountKey(key))) || 0;
-    for (let i = 0; i < count; i++) await SecureStore.deleteItemAsync(chunkKey(key, i));
-    await SecureStore.deleteItemAsync(chunkCountKey(key));
+    await clearSessionLeftFromPreviousInstall(key);
+    await removeChunks(key);
   },
 };
 

@@ -59,7 +59,12 @@ export default function SettingsScreen() {
   const currency = user?.defaultCurrency ?? 'USD';
   const active = subscriptions.filter((item) => item.status === 'active');
   const monthly = summary?.monthlyTotal ?? 0;
-  const planLabel = user?.premiumStatus && user.premiumStatus !== 'free' ? `Premium (${user.premiumStatus})` : 'Free plan';
+  const isPremium = !!user && user.premiumStatus !== 'free';
+  const planName: Record<string, string> = { monthly: 'Monthly', annual: 'Annual', lifetime: 'Lifetime' };
+  const planLabel = isPremium ? `Premium · ${planName[user!.premiumStatus] ?? user!.premiumStatus}` : 'Free plan';
+  const premiumUntil = user?.premiumExpiresAt
+    ? new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(user.premiumExpiresAt))
+    : null;
 
        // Whether this phone can receive renewal reminders. Re-checked when the screen opens and when the
      // user comes back from the phone's settings.
@@ -157,7 +162,12 @@ export default function SettingsScreen() {
         </View>
       </View>
 
-      <View style={[styles.profileCard, { backgroundColor: colors.primary }]}>
+      <Pressable
+        onPress={() => router.push('/profile')}
+        accessibilityRole="button"
+        accessibilityLabel="Profile: edit your name and password"
+        style={({ pressed }) => [styles.profileCard, { backgroundColor: colors.primary }, pressed && { opacity: 0.85 }]}
+      >
         <View style={[styles.profileAvatar, { backgroundColor: colors.accent }]}>
           <Text style={[styles.profileInitial, { color: colors.accentForeground }]}>{(user?.displayName?.[0] ?? 'Y').toUpperCase()}</Text>
         </View>
@@ -165,7 +175,11 @@ export default function SettingsScreen() {
           <Text style={[styles.profileName, { color: colors.primaryForeground }]} numberOfLines={1}>{user?.displayName ?? 'Your account'}</Text>
           <Text style={[styles.profileMeta, { color: colors.navySoft }]} numberOfLines={2}>{planLabel} · {active.length} active services</Text>
         </View>
+        <View style={styles.profileEdit}>
+          <Text style={[styles.profileEditText, { color: colors.primaryForeground }]}>Profile</Text>
+          <Feather name="chevron-right" size={17} color={colors.primaryForeground} />
         </View>
+      </Pressable>
 
       <View style={styles.section}>
         <SectionHeading title="Preferences" />
@@ -191,21 +205,41 @@ export default function SettingsScreen() {
 
       <View style={styles.section}>
         <SectionHeading title="Your plan" />
-        <View style={[styles.planCard, { backgroundColor: colors.successSoft }]}>
-          <View style={[styles.planIcon, { backgroundColor: colors.success }]}>
-            <Feather name="trending-down" size={19} color={colors.card} />
+        {isPremium ? (
+          <View style={[styles.planCard, { backgroundColor: colors.successSoft }]}>
+            <View style={[styles.planIcon, { backgroundColor: colors.success }]}>
+              <Feather name="star" size={19} color={colors.card} />
+            </View>
+            <View style={styles.planCopy}>
+              <Text style={[styles.planTitle, { color: colors.secondaryForeground }]}>
+                {`Premium ${planName[user!.premiumStatus] ?? ''}`.trim()}
+              </Text>
+              <Text style={[styles.planText, { color: colors.secondaryForeground }]}>
+                {user!.premiumStatus === 'lifetime'
+                  ? 'Yours to keep. Track as many subscriptions as you like.'
+                  : premiumUntil
+                    ? `Active until ${premiumUntil}. Renews automatically unless you cancel.`
+                    : 'Active. Renews automatically unless you cancel.'}
+              </Text>
+            </View>
           </View>
-          <View style={styles.planCopy}>
-            <Text style={[styles.planTitle, { color: colors.secondaryForeground }]}>Make every charge count</Text>
-            <Text style={[styles.planText, { color: colors.secondaryForeground }]}>
-              You’re tracking {formatMoney(monthly, currency)} in monthly commitments. Premium insights are coming soon.
-            </Text>
+        ) : (
+          <View style={[styles.planCard, { backgroundColor: colors.successSoft }]}>
+            <View style={[styles.planIcon, { backgroundColor: colors.success }]}>
+              <Feather name="trending-down" size={19} color={colors.card} />
+            </View>
+            <View style={styles.planCopy}>
+              <Text style={[styles.planTitle, { color: colors.secondaryForeground }]}>Make every charge count</Text>
+              <Text style={[styles.planText, { color: colors.secondaryForeground }]}>
+                You’re tracking {formatMoney(monthly, currency)} in monthly commitments. Premium insights are coming soon.
+              </Text>
+            </View>
           </View>
-        </View>
+        )}
                 <View style={[styles.settingsCard, { backgroundColor: colors.card, borderColor: colors.border, marginTop: 12 }]}>
           <SettingsRow
             icon="star"
-            title={user?.premiumStatus && user.premiumStatus !== 'free' ? 'Manage Premium' : 'Upgrade to Premium'}
+            title={isPremium ? 'Manage Premium' : 'Upgrade to Premium'}
             subtitle="See plans, restore a purchase or manage your subscription"
             onPress={() => router.push('/upgrade')}
           />
@@ -244,6 +278,8 @@ const styles = StyleSheet.create({
   profileCopy: { flex: 1, gap: 4 },
   profileName: { fontFamily: 'Inter_600SemiBold', fontSize: 14 },
   profileMeta: { fontFamily: 'Inter_400Regular', fontSize: 12 },
+  profileEdit: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  profileEditText: { fontFamily: 'Inter_600SemiBold', fontSize: 12 },
   section: { marginTop: 28, paddingHorizontal: 20 },
   settingsCard: { borderRadius: 22, borderWidth: 1, paddingHorizontal: 15 },
   settingsRow: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 12 },
