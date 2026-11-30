@@ -7,7 +7,7 @@ import { AppState, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions,
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppTour, TourStep, tourDoneKey } from '@/components/AppTour';
 import { NotificationsPanel } from '@/components/NotificationsPanel';
-import { AppMark, IconButton, ServiceLogo, categoryColor, categoryLabels } from '@/components/SubscriptionUI';
+import { AppMark, IconButton, ProBadge, ServiceLogo, categoryColor, categoryLabels } from '@/components/SubscriptionUI';
 import { useAuth } from '@/context/AuthContext';
 import { Category, formatMoney, getDaysUntil, Subscription, useSubscriptions } from '@/context/SubscriptionContext';
 import { useAddSubscription } from '@/hooks/useAddSubscription';
@@ -189,10 +189,13 @@ export default function OverviewScreen() {
         <View style={styles.header}>
           <AppMark size={42} dock />
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={[styles.eyebrow, { color: colors.mutedForeground }]} numberOfLines={1}>
-              {greeting()}
-              {user?.displayName ? `, ${user.displayName.trim().split(' ')[0].toUpperCase()}` : ''}
-            </Text>
+            <View style={styles.eyebrowRow}>
+              <Text style={[styles.eyebrow, { color: colors.mutedForeground, flexShrink: 1 }]} numberOfLines={1}>
+                {greeting()}
+                {user?.displayName ? `, ${user.displayName.trim().split(' ')[0].toUpperCase()}` : ''}
+              </Text>
+              {user && user.premiumStatus !== 'free' ? <ProBadge /> : null}
+            </View>
             <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={1}>Your subscriptions</Text>
           </View>
           <View ref={bellRef} collapsable={false}>
@@ -369,6 +372,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   eyebrow: { fontFamily: 'Inter_500Medium', fontSize: 12, letterSpacing: 0.6 },
+  eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { fontFamily: 'Inter_700Bold', fontSize: 25, letterSpacing: -0.5, marginTop: 2 },
   card: { borderRadius: 24, paddingHorizontal: 22, paddingVertical: 18 },
   cardLabel: { fontFamily: 'Inter_500Medium', fontSize: 12, letterSpacing: 0.6, opacity: 0.75 },

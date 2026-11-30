@@ -401,6 +401,8 @@ export function LoadingState() {
 }
 
 const styles = StyleSheet.create({
+  proBadge: { borderWidth: 1, borderRadius: 9, paddingHorizontal: 7, paddingVertical: 2, alignSelf: 'center' },
+  proBadgeText: { fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 0.6 },
   logoWrap: { backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   logoLetter: { color: '#FFFFFF', fontFamily: 'Inter_700Bold' },
   iconButton: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
@@ -435,3 +437,26 @@ const styles = StyleSheet.create({
   loadingState: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
   loadingText: { fontFamily: 'Inter_400Regular', fontSize: 14 },
 });
+
+/**
+ * Small "PRO" mark shown next to the user's name when they have Premium.
+ * `outline` sits on the app background; `solid` sits on a coloured card.
+ */
+export function ProBadge({ variant = 'outline' }: { variant?: 'outline' | 'solid' }) {
+  const colors = useColors();
+  const solid = variant === 'solid';
+  const text = solid || colors.isDark ? colors.brand.gold : colors.accentForeground;
+  return (
+    <View
+      accessible
+      accessibilityLabel="Premium member"
+      style={[
+        styles.proBadge,
+        { borderColor: colors.brand.gold, backgroundColor: solid ? colors.brand.ink : colors.brand.goldSoft },
+      ]}
+    >
+      <Text style={[styles.proBadgeText, { color: text }]}>✦ PRO</Text>
+    </View>
+  );
+}
+

@@ -12,7 +12,7 @@ import { userApi } from '@/lib/api';
 import { exportAccountPdf, ExportData } from '@/lib/exportPdf';
 import { getReminderPermission, openNotificationSettings, registerForReminders, ReminderPermission } from '@/lib/notifications';
 import { formatMoney, useSubscriptions } from '@/context/SubscriptionContext';
-import { AppMark, SectionHeading } from '@/components/SubscriptionUI';
+import { AppMark, ProBadge, SectionHeading } from '@/components/SubscriptionUI';
 import { APP_NAME } from '@/lib/brand';
 import { tourDoneKey } from '@/components/AppTour';
 
@@ -172,7 +172,10 @@ export default function SettingsScreen() {
           <Text style={[styles.profileInitial, { color: colors.accentForeground }]}>{(user?.displayName?.[0] ?? 'Y').toUpperCase()}</Text>
         </View>
         <View style={styles.profileCopy}>
-          <Text style={[styles.profileName, { color: colors.primaryForeground }]} numberOfLines={1}>{user?.displayName ?? 'Your account'}</Text>
+          <View style={styles.profileNameRow}>
+            <Text style={[styles.profileName, { color: colors.primaryForeground, flexShrink: 1 }]} numberOfLines={1}>{user?.displayName ?? 'Your account'}</Text>
+            {isPremium ? <ProBadge variant="solid" /> : null}
+          </View>
           <Text style={[styles.profileMeta, { color: colors.navySoft }]} numberOfLines={2}>{planLabel} · {active.length} active services</Text>
         </View>
         <View style={styles.profileEdit}>
@@ -278,6 +281,7 @@ const styles = StyleSheet.create({
   profileCopy: { flex: 1, gap: 4 },
   profileName: { fontFamily: 'Inter_600SemiBold', fontSize: 14 },
   profileMeta: { fontFamily: 'Inter_400Regular', fontSize: 12 },
+  profileNameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   profileEdit: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   profileEditText: { fontFamily: 'Inter_600SemiBold', fontSize: 12 },
   section: { marginTop: 28, paddingHorizontal: 20 },
