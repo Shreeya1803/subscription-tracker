@@ -26,7 +26,7 @@ export const LEGAL = {
   termsUrl:
     Platform.OS === 'ios'
       ? 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/'
-      : 'https://www.kolhsys.com/privacy-policy', 
+      : 'https://www.kolhsys.com/support',
   privacyUrl: 'https://www.kolhsys.com/privacy-policy',
 };
 
