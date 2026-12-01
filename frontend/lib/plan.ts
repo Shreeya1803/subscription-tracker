@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 /** Free accounts can track this many ACTIVE subscriptions. The server enforces it too (403). */
 export const FREE_ACTIVE_LIMIT = 3;
 
@@ -19,7 +21,12 @@ export const PLANS: { id: PlanId; title: string; blurb: string }[] = [
  * links on any screen that sells a subscription. Empty strings hide the links.
  */
 export const LEGAL = {
-  termsUrl: 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/', 
+  // iOS uses Apple's standard licence agreement (accepted by App Review); Android uses Kolhsys's own
+  // page, which contains both the privacy policy and the terms.
+  termsUrl:
+    Platform.OS === 'ios'
+      ? 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/'
+      : 'https://www.kolhsys.com/privacy-policy', 
   privacyUrl: 'https://www.kolhsys.com/privacy-policy',
 };
 
